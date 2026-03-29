@@ -1,0 +1,108 @@
+import psycopg2
+import os
+import json
+import base64
+import multiprocessing as mp
+import random # ADDED: To pick random "real" values
+from datetime import datetime, timedelta # UPDATED: For more varied timestamps
+from io import StringIO
+
+# --- Configuration ---
+DATABASE_URL = os.environ.get("DATABASE_URL")
+TARGET_SIZE_GB = 100
+BATCH_SIZE = 50_000   
+PAYLOAD_KB = 4        
+NUM_WORKERS = 4       
+
+def get_db_size_gb(conn):
+    with conn.cursor() as cur:
+        cur.execute("SELECT pg_database_size(current_database()) / (1024.0^3)")
+        return cur.fetchone()[0]
+
+def generate_real_payload(worker_id):
+    """ADDED: Helper to create a realistic-looking JSON object."""
+    # We mix static keys with some random noise to keep the size large
+    actions = ["login", "purchase", "view_item", "logout", "update_profile"]
+    random_padding = os.urandom(int(PAYLOAD_KB * 800)).hex() # Keeps it uncompressible but 'data-like'
+    
+    return {
+        "metadata": {
+            "worker_id": worker_id,
+            "session_id": random.getrandbits(64),
+            "ip_address": f"192.168.{random.randint(1,255)}.{random.randint(1,255)}"
+        },
+        "event": {
+            "type": random.choice(actions),
+            "value": random.uniform(10.0, 500.0),
+            "trace_log": random_padding # Ensuring we still hit the size target
+        }
+    }
+
+def worker_task(worker_id, target_gb):
+    conn = psycopg2.connect(DATABASE_URL)
+    conn.autocommit = True
+    
+    print(f"[Worker {worker_id}] Started.")
+    
+    try:
+        while True:
+            if get_db_size_gb(conn) >= target_gb:
+                break
+            
+            buffer = StringIO()
+            for _ in range(BATCH_SIZE):
+                # UPDATED: Generate structured data instead of just raw base64
+                payload_dict = generate_real_payload(worker_id)
+                payload_json = json.dumps(payload_dict)
+                
+                # UPDATED: Use a slightly jittered timestamp for more 'real' feel
+                timestamp = (datetime.utcnow() - timedelta(seconds=random.randint(0, 3600))).isoformat()
+                
+                # UPDATED: Table name changed to 'fefe' in the mapping logic below
+                # Format: tenant_id \t created_at \t payload
+                buffer.write(f"{random.randint(1, 1000)}\t{timestamp}\t{payload_json}\n")
+            
+            buffer.seek(0)
+            with conn.cursor() as cur:
+                # UPDATED: Target table is now 'fefe'
+                cur.copy_from(buffer, "fefe", columns=("tenant_id", "created_at", "payload"))
+            
+            print(f"[Worker {worker_id}] Uploaded {BATCH_SIZE} rows to 'fefe'.")
+            
+    except Exception as e:
+        print(f"[Worker {worker_id}] Error: {e}")
+    finally:
+        conn.close()
+
+def setup_db():
+    conn = psycopg2.connect(DATABASE_URL)
+    conn.autocommit = True
+    with conn.cursor() as cur:
+        # UPDATED: Table name changed to 'fefe'
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS fefe (
+                id BIGSERIAL PRIMARY KEY,
+                tenant_id INT,
+                created_at TIMESTAMPTZ,
+                payload JSONB
+            );
+        """)
+        # UPDATED: Apply storage setting to 'fefe'
+        cur.execute("ALTER TABLE fefe ALTER COLUMN payload SET STORAGE EXTERNAL;")
+    conn.close()
+
+if __name__ == "__main__":
+    print("Initializing Database...")
+    setup_db()
+    
+    print(f"Starting {NUM_WORKERS} workers to fill {TARGET_SIZE_GB}GB into table 'fefe'...")
+    processes = []
+    for i in range(NUM_WORKERS):
+        p = mp.Process(target=worker_task, args=(i, TARGET_SIZE_GB))
+        p.start()
+        processes.append(p)
+
+    for p in processes:
+        p.join()
+
+    print("Target reached. Script finished.")
