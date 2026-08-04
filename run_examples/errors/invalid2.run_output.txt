@@ -1,0 +1,5 @@
+invalid2.am:4: symbol 'START' already defined
+invalid2.am:5: 'add' expects 3 register operands ($rs,$rt,$rd)
+invalid2.am:6: unknown instruction 'xyz'
+invalid2.am:7: line is longer than 80 characters
+invalid2.as: first pass failed, skipping output files

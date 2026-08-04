@@ -1,0 +1,2 @@
+invalid4.am:6: 'TARGET' is external, but branch targets must be local
+invalid4.as: second pass failed, skipping output files

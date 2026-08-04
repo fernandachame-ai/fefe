@@ -1,0 +1,7 @@
+invalid6.am:5: 'add' is an instruction/directive name, can't be used as a label
+invalid6.am:6: unexpected ',', a number was expected there
+invalid6.am:7: unexpected ',', a number was expected there
+invalid6.am:8: 500 is too big/small for this directive
+invalid6.am:9: 'hlt' doesn't take any operands
+invalid6.am:10: 'jmp' takes only one operand
+invalid6.as: first pass failed, skipping output files

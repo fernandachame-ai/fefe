@@ -1,0 +1,1 @@
+valid2.as: assembled successfully

@@ -1,0 +1,17 @@
+# build output
+*.o
+assembler
+cmake-build-debug/
+
+# intermediate/output files from running the assembler outside of
+# run_examples/ (those in run_examples/ are the actual deliverables,
+# kept on purpose, so they're excluded from these rules below)
+*.am
+*.ob
+*.ent
+*.ext
+!run_examples/**
+
+# editor/OS junk
+.idea/
+.DS_Store

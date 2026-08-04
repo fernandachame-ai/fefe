@@ -1,0 +1,3 @@
+invalid1.am:4: unknown instruction 'xyz'
+invalid1.am:6: 'add' expects 3 register operands ($rs,$rt,$rd)
+invalid1.as: first pass failed, skipping output files

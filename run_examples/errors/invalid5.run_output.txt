@@ -1,0 +1,2 @@
+invalid5.am:3: 'SHARED' is declared extern, cannot also be entry
+invalid5.as: first pass failed, skipping output files

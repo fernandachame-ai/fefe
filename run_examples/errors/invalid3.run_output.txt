@@ -1,0 +1,4 @@
+invalid3.am:5: 'LOCAL' is already defined locally, cannot also be extern
+invalid3.am:6: unterminated string in .asciz
+invalid3.am:7: 'notanumber' is not a valid number
+invalid3.as: first pass failed, skipping output files

@@ -1,0 +1,3 @@
+invalid7.as:5: 'add' is an instruction/directive name, can't be used as a macro name
+invalid7.as:9: extra text after macro name 'GEN_MAC'
+invalid7.as:11: extra text after 'mcroend'
